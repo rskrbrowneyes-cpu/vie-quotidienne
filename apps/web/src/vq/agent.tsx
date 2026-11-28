@@ -83,7 +83,9 @@ export function AgentModule() {
           ? "Session Gmail expirée, reconnecte-toi."
           : reason === "worker-key"
             ? "Le Worker refuse la requête : vérifie le secret MISTRAL_API_KEY."
-            : reason.startsWith("gmail")
+            : reason === "worker-mistral"
+              ? "Mistral a renvoyé une erreur : vérifie le secret MISTRAL_API_KEY dans le Worker."
+              : reason.startsWith("gmail")
               ? "Impossible de lire les mails : vérifie l'API Gmail et le Client ID."
               : "Appel impossible : vérifie l'URL du Worker et ta connexion."
       );
