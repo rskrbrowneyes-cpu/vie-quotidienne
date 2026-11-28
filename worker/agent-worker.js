@@ -83,14 +83,14 @@ export default {
         status: 204,
         headers: {
           ...cors,
-          "Access-Control-Allow-Methods": "POST, OPTIONS",
+          "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
           "Access-Control-Allow-Headers": "Content-Type",
           "Access-Control-Max-Age": "86400",
         },
       });
     }
 
-    if (request.method !== "POST") {
+    if (request.method !== "GET" && request.method !== "POST") {
       return json({ error: "method-not-allowed" }, 405, cors);
     }
 
@@ -98,6 +98,9 @@ export default {
       const url = new URL(request.url);
 
       if (url.pathname === "/mistral") {
+        if (request.method !== "POST") {
+          return json({ error: "method-not-allowed" }, 405, cors);
+        }
         if (!env.MISTRAL_API_KEY) {
           return json({ error: "missing-api-key" }, 500, cors);
         }
