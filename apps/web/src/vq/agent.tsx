@@ -85,7 +85,9 @@ export function AgentModule() {
             ? "Le Worker refuse la requête : vérifie le secret MISTRAL_API_KEY."
             : reason === "worker-mistral"
               ? "Mistral a renvoyé une erreur : vérifie le secret MISTRAL_API_KEY dans le Worker."
-              : reason.startsWith("gmail")
+              : reason === "rss"
+                ? "Aucun flux n'a répondu : vérifie les URL RSS dans Réglages (certaines sources bloquent les serveurs)."
+                : reason.startsWith("gmail")
               ? "Impossible de lire les mails : vérifie l'API Gmail et le Client ID."
               : `Appel impossible (${reason}) : vérifie l'URL du Worker et ta connexion.`
       );

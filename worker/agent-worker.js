@@ -6,6 +6,9 @@ const ALLOWED_ORIGINS = [
 
 const MAX_ITEMS = 12;
 
+const BROWSER_UA =
+  "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36";
+
 const json = (data, status = 200, extraHeaders = {}) =>
   new Response(JSON.stringify(data), {
     status,
@@ -114,18 +117,35 @@ export default {
       }
 
       if (url.pathname === "/rss") {
-        const payload = await request.json();
-        const feed = typeof payload?.feed === "string" ? payload.feed : "";
+        let feed = "";
+        if (request.method === "POST") {
+          const payload = await request.json();
+          feed = typeof payload?.feed === "string" ? payload.feed : "";
+        } else {
+          feed = url.searchParams.get("feed") || "";
+        }
         if (!/^https:\/\//.test(feed)) {
           return json({ error: "invalid-feed" }, 400, cors);
         }
         const response = await fetch(feed, {
-          headers: { "User-Agent": "VieQuotidienne/1.0 (RSS reader)" },
+          headers: {
+            "User-Agent": BROWSER_UA,
+            Accept: "application/rss+xml, application/atom+xml, application/xml, text/xml, */*",
+          },
         });
         if (!response.ok) {
           return json({ error: "feed-fetch", status: response.status }, 502, cors);
         }
         const items = parseFeed(await response.text());
+        if (request.method === "GET") {
+          const listing =
+            items.map((item) => `- ${item.source} — ${item.title}`).join("\n") ||
+            "(0 item)";
+          return new Response(listing, {
+            status: 200,
+            headers: { ...cors, "Content-Type": "text/plain; charset=utf-8" },
+          });
+        }
         return json({ items }, 200, cors);
       }
 
