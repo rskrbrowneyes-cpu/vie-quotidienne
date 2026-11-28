@@ -87,7 +87,7 @@ export function AgentModule() {
               ? "Mistral a renvoyé une erreur : vérifie le secret MISTRAL_API_KEY dans le Worker."
               : reason.startsWith("gmail")
               ? "Impossible de lire les mails : vérifie l'API Gmail et le Client ID."
-              : "Appel impossible : vérifie l'URL du Worker et ta connexion."
+              : `Appel impossible (${reason}) : vérifie l'URL du Worker et ta connexion.`
       );
     } finally {
       setBusy(null);
