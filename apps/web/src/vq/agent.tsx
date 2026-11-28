@@ -17,7 +17,8 @@ const askAi = async (worker: string, system: string, user: string) => {
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
       model: MODEL,
-      max_tokens: 800,
+      max_tokens: 2000,
+      reasoning_effort: "low",
       temperature: 0.3,
       messages: [
         { role: "system", content: system },
