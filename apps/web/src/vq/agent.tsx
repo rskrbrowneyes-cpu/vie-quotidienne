@@ -58,7 +58,7 @@ export function AgentModule() {
   const [clientId, setClientId] = useStoredState<string>(STORAGE_KEYS.agentClientId, "");
   const [feeds, setFeeds] = useStoredState<string>(
     STORAGE_KEYS.agentFeeds,
-    "https://www.lemonde.fr/rss/une.xml"
+    "https://feeds.elpais.com/mrss-s/pages/ep/site/elpais.com/portada\nhttps://www.eldiario.es/rss/\nhttps://www.franceinfo.fr/titres.rss\nhttps://www.ici.fr/rss/limousin/emissions.xml"
   );
   const [gmailToken, setGmailToken] = useState<string | null>(() => readGmailToken()?.token ?? null);
   const [result, setResult] = useState<Result | null>(null);
