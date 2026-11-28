@@ -97,18 +97,18 @@ export default {
     try {
       const url = new URL(request.url);
 
-      if (url.pathname === "/mistral") {
+      if (url.pathname === "/ai") {
         if (request.method !== "POST") {
           return json({ error: "method-not-allowed" }, 405, cors);
         }
-        if (!env.MISTRAL_API_KEY) {
+        if (!env.GROQ_API_KEY) {
           return json({ error: "missing-api-key" }, 500, cors);
         }
-        const upstream = await fetch("https://api.mistral.ai/v1/chat/completions", {
+        const upstream = await fetch("https://api.groq.com/openai/v1/chat/completions", {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
-            Authorization: `Bearer ${env.MISTRAL_API_KEY}`,
+            Authorization: `Bearer ${env.GROQ_API_KEY}`,
           },
           body: await request.text(),
         });

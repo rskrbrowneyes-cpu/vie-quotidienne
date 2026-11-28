@@ -1,24 +1,33 @@
 # Agent IA « Vie quotidienne » — setup pas à pas (100 % gratuit)
 
-L'onglet **Agent** de l'app utilise Mistral pour résumer tes mails Gmail et les
+L'onglet **Agent** de l'app utilise l'IA pour résumer tes mails Gmail et les
 nouvelles de tes sources RSS. Deux comptes gratuits à préparer une seule fois.
 
-## 1. Le Worker Cloudflare (proxy Mistral + RSS)
+> ⚠️ Fournisseur : l'app utilisait l'API Mistral, mais depuis novembre 2026 le
+> plan gratuit de Mistral n'inclut plus d'accès API (erreur 402
+> `billing_no_api_budget_configured`). L'app est passée à **Groq**, qui garde un
+> palier gratuit sans carte bancaire.
 
-L'API Mistral refuse les appels directs depuis un navigateur (CORS) : un mini
+## 1. Le Worker Cloudflare (proxy IA + RSS)
+
+L'API Groq refuse les appels directs depuis un navigateur (CORS) : un mini
 Worker gratuit sert de relais. La clé reste côté Worker, jamais dans l'app.
 
 1. Crée un compte sur [dash.cloudflare.com](https://dash.cloudflare.com) (plan Free).
 2. Menu **Workers & Pages → Create → Create Worker**, nomme-le (ex. `vq-agent`), Deploy.
 3. **Edit code** : remplace tout le contenu par le fichier [`agent-worker.js`](./agent-worker.js), Deploy.
 4. **Settings → Variables and Secrets → Add** :
-   - Type *Secret*, nom `MISTRAL_API_KEY`, valeur = ta clé API Mistral
-     ([console.mistral.ai → API Keys](https://console.mistral.ai/api-keys), plan gratuit).
+   - Type *Secret*, nom `GROQ_API_KEY`, valeur = ta clé API Groq
+     ([console.groq.com/keys](https://console.groq.com/keys), plan gratuit, sans carte bancaire).
 5. Note l'URL du Worker (ex. `https://vq-agent.moncompte.workers.dev`).
 6. Dans l'app : onglet **Agent → Réglages → URL du Worker** : colle cette URL.
 
 Optionnel (ligne de commande) : `npx wrangler deploy` avec un `wrangler.toml`
-minimal et `wrangler secret put MISTRAL_API_KEY`.
+minimal et `wrangler secret put GROQ_API_KEY`.
+
+Modèle utilisé : `openai/gpt-oss-120b` (le meilleur du palier gratuit Groq).
+Limites gratuites : 30 requêtes/min, 1 000 requêtes/jour, 200 000 tokens/jour —
+largement suffisantes pour un usage personnel.
 
 ## 2. Gmail (lecture seule)
 
@@ -42,8 +51,8 @@ l'app redemande simplement l'autorisation quand elle expire.
   liste les objets en dessous.
 - **📰 Nouvelles du jour** : lit tes flux RSS (réglages, une URL par ligne) et
   sélectionne les 5 infos les plus marquantes, avec liens cliquables.
-- **🔎 Sur un sujet** : pose une question d'actualité — la réponse s'appuie sur les
+- **🔍 Sur un sujet** : pose une question d'actualité — la réponse s'appuie sur les
   derniers titres de tes sources.
 
-Coût total : 0 €. Quotas gratuits largement suffisants pour un usage personnel
-(Mistral free tier, Workers 100 000 req/jour, Gmail API 1 Md d'unités de quota/jour).
+Coût total : 0 € (palier gratuit Groq, Workers 100 000 req/jour, Gmail API
+1 Md d'unités de quota/jour).

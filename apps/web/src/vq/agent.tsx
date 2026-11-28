@@ -9,10 +9,10 @@ type FeedItem = { title: string; link: string; date: string; source: string };
 
 type Result = { text: string; mails: MailSummary[]; items: FeedItem[] };
 
-const MODEL = "mistral-small-latest";
+const MODEL = "openai/gpt-oss-120b";
 
-const askMistral = async (worker: string, system: string, user: string) => {
-  const res = await fetch(`${worker.replace(/\/$/, "")}/mistral`, {
+const askAi = async (worker: string, system: string, user: string) => {
+  const res = await fetch(`${worker.replace(/\/$/, "")}/ai`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
@@ -31,7 +31,7 @@ const askMistral = async (worker: string, system: string, user: string) => {
     throw new Error(
       res.status === 401
         ? "worker-key"
-        : `worker-mistral-${res.status}${message ? `: ${message}` : ""}`,
+        : `worker-ai-${res.status}${message ? `: ${message}` : ""}`,
     );
   }
   const data = (await res.json()) as { choices?: { message?: { content?: string } }[] };
@@ -90,9 +90,9 @@ export function AgentModule() {
         reason === "gmail-auth"
           ? "Session Gmail expirée, reconnecte-toi."
           : reason === "worker-key"
-            ? "Le Worker refuse la requête : vérifie le secret MISTRAL_API_KEY."
-            : reason.startsWith("worker-mistral")
-              ? `Mistral a renvoyé une erreur (${reason.replace("worker-mistral", "").replace(/^[: ]+/, "") || "détail inconnu"}) : vérifie le secret MISTRAL_API_KEY dans le Worker.`
+            ? "Le Worker refuse la requête : vérifie le secret GROQ_API_KEY."
+            : reason.startsWith("worker-ai")
+              ? `L'IA a renvoyé une erreur (${reason.replace("worker-ai", "").replace(/^[: ]+/, "") || "détail inconnu"}) : vérifie le secret GROQ_API_KEY dans le Worker.`
               : reason === "rss"
                 ? "Aucun flux n'a répondu : vérifie les URL RSS dans Réglages (certaines sources bloquent les serveurs)."
                 : reason.startsWith("gmail")
@@ -116,7 +116,7 @@ export function AgentModule() {
       if (mails.length === 0) {
         return { text: "Aucun mail récent trouvé.", mails: [], items: [] };
       }
-      const text = await askMistral(
+      const text = await askAi(
         worker,
         "Tu es un assistant personnel en français. On te donne une liste d'emails récents. Résume-les en trois sections : « À traiter » (emails attendant une réponse ou une action), « À lire » (informatifs mais sans urgence), « Bruit » (newsletters, promotions). Pour chaque email important, donne expéditeur et objet. Réponds en texte simple avec des puces •, maximum 180 mots.",
         mailDigest(mails)
@@ -130,7 +130,7 @@ export function AgentModule() {
     void run("news", async () => {
       const items = await fetchFeeds(worker, feedList);
       if (items.length === 0) throw new Error("rss");
-      const text = await askMistral(
+      const text = await askAi(
         worker,
         "Tu es un assistant personnel en français. On te donne les derniers titres de flux RSS choisis par l'utilisateur. Sélectionne les 5 informations les plus marquantes et résume chacune en une ou deux phrases. Termine par une phrase de contexte si les titres s'y prêtent. Réponds en texte simple avec des puces •, maximum 200 mots. Ne mentionne pas d'URL.",
         feedDigest(items)
@@ -145,7 +145,7 @@ export function AgentModule() {
     const question = topic.trim();
     void run("topic", async () => {
       const items = await fetchFeeds(worker, feedList);
-      const text = await askMistral(
+      const text = await askAi(
         worker,
         "Tu es un assistant personnel en français. L'utilisateur pose une question d'actualité. On te donne les derniers titres de ses sources RSS choisies. Réponds à la question en t'appuyant sur ces titres si possible ; si les titres ne couvrent pas le sujet, dis-le clairement et indique ce que les sources en disent de plus proche. Réponds en texte simple, maximum 150 mots.",
         `Question: ${question}\n\nTitres récents:\n${feedDigest(items)}`
@@ -161,7 +161,7 @@ export function AgentModule() {
       <div className="rounded-xl border border-line bg-surface px-4 py-3">
         <p className="text-sm font-semibold">✦ Agent personnel</p>
         <p className="mt-1 text-xs text-muted">
-          Propulsé par Mistral via ton Worker gratuit. Les extraits de mails ne sont envoyés à l'API que
+          Propulsé par GPT-OSS (Groq) via ton Worker gratuit. Les extraits de mails ne sont envoyés à l'API que
           quand tu appuies sur le bouton. Les questions d'actualité s'appuient sur tes sources choisies.
         </p>
       </div>
@@ -170,7 +170,7 @@ export function AgentModule() {
         <summary className="cursor-pointer text-sm font-semibold">Réglages de l'agent</summary>
         <div className="mt-3 space-y-3">
           <label className="block text-xs font-semibold">
-            URL du Worker (proxy Mistral + RSS)
+            URL du Worker (proxy IA + RSS)
             <input
               value={worker}
               onChange={(event) => setWorker(event.target.value)}
