@@ -25,7 +25,15 @@ const askMistral = async (worker: string, system: string, user: string) => {
       ],
     }),
   });
-  if (!res.ok) throw new Error(res.status === 401 ? "worker-key" : "worker-mistral");
+  if (!res.ok) {
+    const detail = await res.text().catch(() => "");
+    const message = detail.match(/"message"\s*:\s*"([^"]+)"/)?.[1] ?? "";
+    throw new Error(
+      res.status === 401
+        ? "worker-key"
+        : `worker-mistral-${res.status}${message ? `: ${message}` : ""}`,
+    );
+  }
   const data = (await res.json()) as { choices?: { message?: { content?: string } }[] };
   return data.choices?.[0]?.message?.content?.trim() || "";
 };
@@ -83,8 +91,8 @@ export function AgentModule() {
           ? "Session Gmail expirée, reconnecte-toi."
           : reason === "worker-key"
             ? "Le Worker refuse la requête : vérifie le secret MISTRAL_API_KEY."
-            : reason === "worker-mistral"
-              ? "Mistral a renvoyé une erreur : vérifie le secret MISTRAL_API_KEY dans le Worker."
+            : reason.startsWith("worker-mistral")
+              ? `Mistral a renvoyé une erreur (${reason.replace("worker-mistral", "").replace(/^[: ]+/, "") || "détail inconnu"}) : vérifie le secret MISTRAL_API_KEY dans le Worker.`
               : reason === "rss"
                 ? "Aucun flux n'a répondu : vérifie les URL RSS dans Réglages (certaines sources bloquent les serveurs)."
                 : reason.startsWith("gmail")
