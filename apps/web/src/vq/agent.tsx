@@ -88,7 +88,9 @@ export function AgentModule() {
     } catch (caught) {
       const reason = caught instanceof Error ? caught.message : "erreur";
       setError(
-        reason === "gmail-auth"
+        reason === "gmail-client"
+          ? "Pour lire tes mails, renseigne d'abord le Google OAuth Client ID dans Réglages (guide pas à pas : worker/README.md du projet)."
+          : reason === "gmail-auth"
           ? "Session Gmail expirée, reconnecte-toi."
           : reason === "worker-key"
             ? "Le Worker refuse la requête : vérifie le secret GROQ_API_KEY."
@@ -110,6 +112,7 @@ export function AgentModule() {
     void run("mails", async () => {
       const token = readGmailToken()?.token ?? null;
       if (!token) {
+        if (!clientId) throw new Error("gmail-client");
         connectGmail(clientId);
         return { text: "", mails: [], items: [] };
       }
